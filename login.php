@@ -12,22 +12,29 @@ $error = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username']);
     $password = strval($_POST['password']);
-    // Check database using prepared statement to prevent SQL injection
-    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ? AND password = ?");
+    // Retrieve hashed password for the given username
+    $stmt = mysqli_prepare($conn, "SELECT password FROM users WHERE username = ?");
     if ($stmt) {
-        mysqli_stmt_bind_param($stmt, 'ss', $username, $password);
+        mysqli_stmt_bind_param($stmt, 's', $username);
         mysqli_stmt_execute($stmt);
         $result = mysqli_stmt_get_result($stmt);
 
         if ($result && mysqli_num_rows($result) === 1) {
-            // 2. SUCCESS: Create the Cookie
-            // We store the username in a cookie valid for 1 day (86400 seconds)
-            setcookie("username", $username, time() + 10, "/");
+            $row = mysqli_fetch_assoc($result);
+            $hashed = $row['password'];
 
-            // Redirect to dashboard
-            mysqli_stmt_close($stmt);
-            header("Location: dashboard.php");
-            exit;
+            if (password_verify($password, $hashed)) {
+                // 2. SUCCESS: Create the Cookie
+                // We store the username in a cookie valid for 1 day (86400 seconds)
+                setcookie("username", $username, time() + 10, "/");
+
+                // Redirect to dashboard
+                mysqli_stmt_close($stmt);
+                header("Location: dashboard.php");
+                exit;
+            } else {
+                $error = "Invalid login credentials";
+            }
         } else {
             $error = "Invalid login credentials";
         }

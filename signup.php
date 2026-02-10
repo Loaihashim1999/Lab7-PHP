@@ -5,10 +5,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username']);
     $password = strval($_POST['password']);
 
+    // Hash password before storing
+    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+
     // Use prepared statement to prevent SQL injection
     $stmt = mysqli_prepare($conn, "INSERT INTO users (username, password) VALUES (?, ?)");
     if ($stmt) {
-        mysqli_stmt_bind_param($stmt, 'ss', $username, $password);
+        mysqli_stmt_bind_param($stmt, 'ss', $username, $hashed_password);
         mysqli_stmt_execute($stmt);
         mysqli_stmt_close($stmt);
     } else {
